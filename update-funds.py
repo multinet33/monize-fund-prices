@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import datetime
+import urllib.error
 import urllib.request
 import re
 from pathlib import Path
@@ -172,27 +173,39 @@ def main():
     out_dir = FUNDS_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    errors = 0
+    total = len(BOURSORAMA_FUNDS) + len(QUANTALYS_FUNDS)
+    ok = 0
+    skipped = 0
 
     print("Boursorama funds:")
     for fund in BOURSORAMA_FUNDS:
         try:
-            if not fetch_boursorama(fund, out_dir):
-                errors += 1
+            if fetch_boursorama(fund, out_dir):
+                ok += 1
         except Exception as e:
             print(f"  ERROR {fund['isin']}: {e}")
-            errors += 1
 
+    # Quantalys blocks datacenter IPs (GitHub Actions runners get 403).
+    # On failure, existing HTML files stay untouched — they were seeded at
+    # repo creation and can be refreshed by running the script locally.
     print("Quantalys funds:")
     for fund in QUANTALYS_FUNDS:
         try:
-            if not fetch_quantalys(fund, out_dir):
-                errors += 1
+            if fetch_quantalys(fund, out_dir):
+                ok += 1
+            else:
+                skipped += 1
+        except urllib.error.HTTPError as e:
+            if e.code == 403:
+                print(f"  SKIP {fund['isin']}: Quantalys blocked (403) — keeping existing file")
+                skipped += 1
+            else:
+                print(f"  ERROR {fund['isin']}: {e}")
         except Exception as e:
             print(f"  ERROR {fund['isin']}: {e}")
-            errors += 1
 
-    print(f"\nDone. {7 - errors}/7 funds updated, {errors} errors.")
+    errors = total - ok - skipped
+    print(f"\nDone. {ok}/{total} updated, {skipped} skipped (kept existing), {errors} errors.")
     return 1 if errors > 0 else 0
 
 

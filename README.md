@@ -118,3 +118,23 @@ pour les Actions du propre repo.
 - **Boursorama Serenite Coupon Mars 2025** (FR001400EDJ6) : produit structure arrive a echeance le 06/03/2025, pas de VL a suivre
 - Le cache Monize `html_table` est de 5 minutes — les pages ne changent qu'une fois par jour, le cache suffit largement
 - Quantalys fournit des donnees de performance indexee (base 100), converties en VL reelle via la VL courante
+
+## Limitation : Quantalys et GitHub Actions
+
+Quantalys bloque les IPs des datacenters (les runners GitHub Actions recoivent un **403**).
+Les 4 fonds La Poste ne sont donc **pas mis a jour automatiquement** par l'Action.
+
+Les fichiers HTML initiaux (dans `funds/`) restent en place et ne sont pas ecrases en cas
+d'echec. Pour les rafraichir :
+
+```bash
+# Depuis une machine locale (non-datacenter)
+git clone https://github.com/multinet33/monize-fund-prices.git
+cd monize-fund-prices
+python3 update-funds.py
+git add funds/
+git commit -m "chore: refresh La Poste fund prices"
+git push
+```
+
+Les 3 fonds Boursorama sont eux mis a jour normalement par l'Action.
